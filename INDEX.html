@@ -8,8 +8,8 @@
     <title>RIC-PT MIJ</title>
     
     <!-- Logo Tab Browser & Add to Home Screen -->
-    <link rel="icon" type="image/jpeg" href="RIC.JPEG">
-    <link rel="apple-touch-icon" href="RIC.JPEG">
+    <link rel="icon" type="image/jpeg" href="RIC.jpeg">
+    <link rel="apple-touch-icon" href="RIC.jpeg">
     <meta name="apple-mobile-web-app-title" content="Risk Inntervention Centre - PT Majau Inti Jaya">
     <meta name="application-name" content="Risk Inntervention Centre - PT Majau Inti Jaya">
     <meta name="theme-color" content="#065f46">
@@ -913,8 +913,8 @@
     <section class="login-wrapper" id="loginScreen">
         <div class="login-card">
             <div class="login-logos">
-                <img src="MIJ.PNG" alt="PT MIJ" onerror="this.style.display='none'">
-                <img src="RIC.JPEG" alt="RIC" onerror="this.style.display='none'">
+                <img src="MIJ.png" alt="PT MIJ" onerror="this.style.display='none'">
+                <img src="RIC.jpeg" alt="RIC" onerror="this.style.display='none'">
             </div>
             <h2 class="login-title">RISK INTERVENTION CENTRE</h2>
             <p class="login-subtitle">PT Majau Inti Jaya</p>
@@ -957,7 +957,7 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <div class="brand-box">
-                    <img src="MIJ.PNG" alt="Logo PT MIJ" class="brand-logo" onerror="this.style.display='none'">
+                    <img src="MIJ.png" alt="Logo PT MIJ" class="brand-logo" onerror="this.style.display='none'">
                     <div class="brand-titles">
                         <h1>RISK INTERVENTION CENTRE</h1>
                         <span>PT Majau Inti Jaya</span>
@@ -998,7 +998,7 @@
                 <div class="nav-label">Menu Utama</div>
 
                 <!-- a. Dashboard / Analitik -->
-                <a href="dashboard.html" class="nav-item active" data-page="dashboard.html" onclick="navigatePage(event, this)">
+                <a href="DASHBOARD.html" class="nav-item active" data-page="DASHBOARD.html" onclick="navigatePage(event, this)">
                     <div class="nav-item-left">
                         <div class="nav-icon"><i class="fa-solid fa-chart-pie"></i></div>
                         <span>Dashboard / Analitik</span>
@@ -1006,7 +1006,7 @@
                 </a>
 
                 <!-- b. Data Unit -->
-                <a href="master.html" class="nav-item" data-page="master.html" onclick="navigatePage(event, this)">
+                <a href="MASTER.html" class="nav-item" data-page="MASTER.html" onclick="navigatePage(event, this)">
                     <div class="nav-item-left">
                         <div class="nav-icon"><i class="fa-solid fa-truck-front"></i></div>
                         <span>Data Unit</span>
@@ -1022,16 +1022,16 @@
                     <i class="fa-solid fa-chevron-down chevron-icon"></i>
                 </button>
                 <div class="submenu" id="submenuActivity">
-                    <a href="real.html" class="submenu-item" data-page="real.html" onclick="navigatePage(event, this)">
+                    <a href="REAL.html" class="submenu-item" data-page="REAL.html" onclick="navigatePage(event, this)">
                         <span>Real Time</span>
                     </a>
-                    <a href="post.html" class="submenu-item" data-page="post.html" onclick="navigatePage(event, this)">
+                    <a href="POST.html" class="submenu-item" data-page="POST.html" onclick="navigatePage(event, this)">
                         <span>Post Event</span>
                     </a>
                 </div>
 
                 <!-- d. Status / Maintenance -->
-                <a href="status.html" class="nav-item" data-page="status.html" onclick="navigatePage(event, this)">
+                <a href="STATUS.html" class="nav-item" data-page="STATUS.html" onclick="navigatePage(event, this)">
                     <div class="nav-item-left">
                         <div class="nav-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
                         <span>Status / Maintenance</span>
@@ -1039,7 +1039,7 @@
                 </a>
 
                 <!-- e. Coaching / Treatment -->
-                <a href="coaching.html" class="nav-item" data-page="coaching.html" onclick="navigatePage(event, this)">
+                <a href="COACHING.html" class="nav-item" data-page="COACHING.html" onclick="navigatePage(event, this)">
                     <div class="nav-item-left">
                         <div class="nav-icon"><i class="fa-solid fa-user-shield"></i></div>
                         <span>Coaching / Treatment</span>
@@ -1049,7 +1049,7 @@
 
             <!-- f. Log Out -->
             <div class="nav-bottom">
-                <a href="index.html" class="nav-item nav-logout" onclick="handleLogout(event)">
+                <a href="INDEX.html" class="nav-item nav-logout" onclick="handleLogout(event)">
                     <div class="nav-item-left">
                         <div class="nav-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
                         <span>Log Out</span>
@@ -1406,10 +1406,10 @@
                 loadAbsensiHistory();
                 syncAbsensiCloud(true);
 
-                // Transisi dari Login ke App Shell & Muat dashboard.html
+                // Transisi dari Login ke App Shell & Muat DASHBOARD.html
                 document.getElementById('loginScreen').classList.add('hidden');
                 document.getElementById('appShell').classList.add('active');
-                document.getElementById('content-frame').src = "dashboard.html";
+                document.getElementById('content-frame').src = "DASHBOARD.html";
             } else {
                 errorBox.style.display = 'block';
             }
@@ -1471,7 +1471,7 @@
             closeMobileSidebar();
         }
 
-        // 5. Log Out kembali ke halaman login awal (index.html)
+        // 5. Log Out kembali ke halaman login awal (INDEX.html)
         function handleLogout(event) {
             event.preventDefault();
             sessionUser = null;
@@ -1485,7 +1485,7 @@
                 item.classList.remove('active', 'open');
             });
             document.getElementById('submenuActivity').classList.remove('show');
-            document.querySelector('[data-page="dashboard.html"]').classList.add('active');
+            document.querySelector('[data-page="DASHBOARD.html"]').classList.add('active');
 
             // Kembali ke tampilan login
             document.getElementById('appShell').classList.remove('active');
