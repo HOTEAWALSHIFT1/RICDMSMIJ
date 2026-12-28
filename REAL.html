@@ -1135,7 +1135,7 @@
             <div class="modal-header">
                 <div>
                     <h3>ADD TO MAINTENANCE</h3>
-                    <p style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">Kirim ke STATUS.html — Pendaftaran & Waiting List</p>
+                    <p style="font-size:12px; color:#64748b; font-weight:600; margin-top:2px;">Pendaftaran Maintenance Unit</p>
                 </div>
                 <button type="button" class="modal-close" onclick="toggleModal('addMaintenanceModal', false)"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -1166,7 +1166,7 @@
                 </div>
                 <div class="form-group full" style="display:flex; gap:10px; margin-top:4px;">
                     <button type="submit" class="btn-grad" style="flex:1; justify-content:center; padding:12px;">
-                        <i class="fa-solid fa-paper-plane"></i> Kirim ke Waiting List
+                        <i class="fa-solid fa-paper-plane"></i> Kirim
                     </button>
                     <button type="button" onclick="toggleModal('addMaintenanceModal', false)" class="btn-outline" style="flex:1; justify-content:center; padding:12px;">
                         Batal
@@ -2378,108 +2378,210 @@
             toggleModal("addMaintenanceModal", true);
         }
 
+        let isSubmittingMaintenance = false;
+
         async function submitAddToMaintenance(e) {
             e.preventDefault();
+            if (isSubmittingMaintenance) return;
+
             const recId = document.getElementById("amRecordId").value;
             const rec = realtimeRecords.find(r => String(r.id) === String(recId));
             const deskripsi = (document.getElementById("amDeskripsi").value || "").trim();
             if (!rec || !deskripsi) return;
 
-            const nowIso = new Date().toISOString();
-            const maintItem = {
-                id: `MNT-MON-${rec.id}-${Date.now()}`,
-                record_id: `MNT-MON-${rec.id}-${Date.now()}`,
-                module: "ric_maintenance",
-                sheet: "MAINTENANCE_DMS",
-                sourceOrigin: `MONITORING (${rec.status})`,
-                noLambung: rec.noLambung,
-                site: rec.site || "BMO 1",
-                vendor: rec.vendor || "-",
-                jenisUnit: "Unit",
-                type: document.getElementById("amType").value,
-                description: `[${rec.status} | ${rec.tanggalInput} | ${rec.location || "-"}] ${deskripsi}`,
-                securityStatus: document.getElementById("amSecurityStatus").value,
-                startImmediate: true,
-                startDate: getTodayStr(),
-                endUnknown: true,
-                endDate: "UNKNOWN",
-                stage: "WAITING",
-                createdAt: nowIso,
-                updated_at: nowIso,
-                deleted: false
-            };
+            const form = document.getElementById("addMaintenanceForm");
+            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+            const cancelBtn = form ? form.querySelector('button[type="button"]') : null;
+            const origBtnHtml = submitBtn ? submitBtn.innerHTML : "";
 
-            const db = await new Promise((resolve, reject) => {
-                const req = indexedDB.open("RIC_MAINTENANCE_DMS_PERMANENT_DB", 1);
-                req.onupgradeneeded = (ev) => {
-                    if (!ev.target.result.objectStoreNames.contains("maintenance_store")) {
-                        ev.target.result.createObjectStore("maintenance_store");
-                    }
-                };
-                req.onsuccess = (ev) => resolve(ev.target.result);
-                req.onerror = (ev) => reject(ev.target.error);
-            });
-
-            const prevSnap = await new Promise((resolve) => {
-                const tx = db.transaction("maintenance_store", "readonly");
-                const r = tx.objectStore("maintenance_store").get("ric_maintenance_singleton");
-                r.onsuccess = () => resolve(r.result || {});
-                r.onerror = () => resolve({});
-            });
-
-            const nextRecords = [maintItem, ...(Array.isArray(prevSnap.records) ? prevSnap.records : [])];
-            const nextQueue = [
-                ...(Array.isArray(prevSnap.queue) ? prevSnap.queue : []),
-                { type: "upsert", module: "ric_maintenance", sheet: "MAINTENANCE_DMS", payload: maintItem }
-            ];
-
-            await new Promise((resolve) => {
-                const tx = db.transaction("maintenance_store", "readwrite");
-                tx.objectStore("maintenance_store").put({
-                    ...prevSnap,
-                    records: nextRecords,
-                    queue: nextQueue,
-                    activeSubTab: "register",
-                    updatedAt: Date.now()
-                }, "ric_maintenance_singleton");
-                tx.oncomplete = () => resolve(true);
-                tx.onerror = () => resolve(false);
-            });
+            // UI/UX SAAT MENGIRIM: kunci tombol & tampilkan spinner
+            isSubmittingMaintenance = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = "0.75";
+                submitBtn.style.cursor = "not-allowed";
+                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Mengirim...`;
+            }
+            if (cancelBtn) cancelBtn.disabled = true;
 
             try {
-                const ch = new BroadcastChannel("ric_maintenance_dms_cloud_sync_v1");
-                ch.postMessage({ type: "MAINTENANCE_UPDATED", ts: Date.now() });
-                ch.close();
-            } catch (_) {}
+                const nowMs = Date.now();
+                const nowIso = new Date(nowMs).toISOString();
+                const uniqueMaintId = `MNT-MON-${rec.id}-${nowMs}`;
 
-            if (isRealtimeCloudReady()) {
-                fetch(CLOUD_API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ type: "upsert", module: "ric_maintenance", sheet: "MAINTENANCE_DMS", payload: maintItem }),
-                    keepalive: true
-                }).catch(() => {});
+                const maintItem = {
+                    id: uniqueMaintId,
+                    record_id: uniqueMaintId,
+                    module: "ric_maintenance",
+                    sheet: "MAINTENANCE_DMS",
+                    sourceOrigin: `MONITORING (${rec.status})`,
+                    noLambung: rec.noLambung,
+                    site: rec.site || "BMO 1",
+                    vendor: rec.vendor || "-",
+                    jenisUnit: "Unit",
+                    type: document.getElementById("amType").value,
+                    description: `[${rec.status} | ${rec.tanggalInput} | ${rec.location || "-"}] ${deskripsi}`,
+                    securityStatus: document.getElementById("amSecurityStatus").value,
+                    startImmediate: true,
+                    startDate: getTodayStr(),
+                    endUnknown: true,
+                    endDate: "UNKNOWN",
+                    stage: "WAITING",
+                    createdAt: nowIso,
+                    updated_at: nowIso,
+                    deleted: false
+                };
+
+                const queueOp = {
+                    type: "upsert",
+                    module: "ric_maintenance",
+                    sheet: "MAINTENANCE_DMS",
+                    payload: maintItem
+                };
+
+                // 1. Buka & simpan ke IndexedDB STATUS.html (RIC_MAINTENANCE_DMS_PERMANENT_DB)
+                const db = await new Promise((resolve, reject) => {
+                    const req = indexedDB.open("RIC_MAINTENANCE_DMS_PERMANENT_DB", 1);
+                    req.onupgradeneeded = (ev) => {
+                        if (!ev.target.result.objectStoreNames.contains("maintenance_store")) {
+                            ev.target.result.createObjectStore("maintenance_store");
+                        }
+                    };
+                    req.onsuccess = (ev) => resolve(ev.target.result);
+                    req.onerror = (ev) => reject(ev.target.error);
+                });
+
+                const prevSnap = await new Promise((resolve) => {
+                    const tx = db.transaction("maintenance_store", "readonly");
+                    const r = tx.objectStore("maintenance_store").get("ric_maintenance_singleton");
+                    r.onsuccess = () => resolve(r.result || {});
+                    r.onerror = () => resolve({});
+                });
+
+                const prevRecords = Array.isArray(prevSnap.records) ? prevSnap.records : [];
+                const prevQueue = Array.isArray(prevSnap.queue) ? prevSnap.queue : [];
+                const nextRecords = [maintItem, ...prevRecords.filter(x => String(x.id) !== uniqueMaintId)];
+                let nextQueue = [...prevQueue, queueOp];
+
+                await new Promise((resolve) => {
+                    const tx = db.transaction("maintenance_store", "readwrite");
+                    tx.objectStore("maintenance_store").put({
+                        ...prevSnap,
+                        records: nextRecords,
+                        queue: nextQueue,
+                        activeSubTab: "register",
+                        updatedAt: nowMs
+                    }, "ric_maintenance_singleton");
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                });
+
+                // 2. Kirim ke Cloud dengan AWAIT + verifikasi response ok
+                let cloudSynced = false;
+                if (isRealtimeCloudReady()) {
+                    try {
+                        const res = await fetch(CLOUD_API_URL, {
+                            method: "POST",
+                            headers: { "Content-Type": "text/plain;charset=utf-8" },
+                            body: JSON.stringify(queueOp),
+                            keepalive: true
+                        });
+                        const data = await res.json();
+                        if (data && data.ok) {
+                            cloudSynced = true;
+                            // Hapus dari antrean karena sudah sukses terkirim ke Cloud
+                            nextQueue = nextQueue.filter(op =>
+                                !(op && op.payload && String(op.payload.id) === uniqueMaintId)
+                            );
+                            await new Promise((resolve) => {
+                                const tx = db.transaction("maintenance_store", "readwrite");
+                                tx.objectStore("maintenance_store").put({
+                                    ...prevSnap,
+                                    records: nextRecords,
+                                    queue: nextQueue,
+                                    activeSubTab: "register",
+                                    updatedAt: Date.now()
+                                }, "ric_maintenance_singleton");
+                                tx.oncomplete = () => resolve(true);
+                                tx.onerror = () => resolve(false);
+                            });
+                        }
+                    } catch (err) {
+                        console.warn("Kirim ke Cloud tertunda, masuk antrean IndexedDB:", err);
+                    }
+                }
+
+                // 3. Broadcast real-time ke tab STATUS.html yang sedang terbuka
+                try {
+                    const ch = new BroadcastChannel("ric_maintenance_dms_cloud_sync_v1");
+                    ch.postMessage({ type: "MAINTENANCE_UPDATED", recordId: uniqueMaintId, ts: Date.now() });
+                    ch.close();
+                } catch (_) {}
+
+                // 4. Tandai unit di REAL.html sebagai UNDER MAINTENANCE
+                const uNorm = normalizeCode(rec.noLambung);
+                underMaintenanceUnits[uNorm] = {
+                    recordId: rec.id,
+                    maintId: uniqueMaintId,
+                    submittedAt: nowIso,
+                    type: maintItem.type,
+                    securityStatus: maintItem.securityStatus,
+                    cloudSynced
+                };
+                realtimeRecords = realtimeRecords.map(r =>
+                    normalizeCode(r.noLambung) === uNorm ? { ...r, underMaintenance: true } : r
+                );
+                await persistRealtimeStorage(true);
+                renderMonitoringUnit();
+
+                // 5. UI/UX SETELAH TERKIRIM: tutup modal & tampilkan status pengiriman jelas
+                toggleModal("addMaintenanceModal", false);
+
+                if (cloudSynced) {
+                    showActivityPopup({
+                        title: "Berhasil Terkirim ke STATUS.html!",
+                        message: `Unit ${rec.noLambung} (${rec.status}) telah berhasil terkirim.`,
+                        type: "success",
+                        extraHtml: `
+                            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:10px 14px; margin-bottom:14px; text-align:left; font-size:12px; color:#166534;">
+                                <div><i class="fa-solid fa-cloud-check"></i> <b>Status Cloud:</b> Tersinkron (Terkirim)</div>
+                                <div><i class="fa-solid fa-id-card"></i> <b>ID Tiket:</b> ${uniqueMaintId}</div>
+                                <div><i class="fa-solid fa-wrench"></i> <b>Status Unit:</b> UNDER MAINTENANCE</div>
+                            </div>
+                        `
+                    });
+                } else {
+                    showActivityPopup({
+                        title: "Tersimpan di Antrean Lokal",
+                        message: `Unit ${rec.noLambung} sudah masuk ke STATUS.html secara lokal (IndexedDB), tetapi koneksi Cloud sedang lambat/offline. Data akan dikirim otomatis saat koneksi stabil.`,
+                        type: "warning",
+                        extraHtml: `
+                            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:10px 14px; margin-bottom:14px; text-align:left; font-size:12px; color:#92400e;">
+                                <div><i class="fa-solid fa-clock"></i> <b>Status Cloud:</b> Menunggu Antrean Sync</div>
+                                <div><i class="fa-solid fa-id-card"></i> <b>ID Tiket:</b> ${uniqueMaintId}</div>
+                                <div><i class="fa-solid fa-wrench"></i> <b>Status Unit:</b> UNDER MAINTENANCE</div>
+                            </div>
+                        `
+                    });
+                }
+            } catch (err) {
+                console.error("Gagal mengirim ke STATUS.html:", err);
+                showActivityPopup({
+                    title: "Gagal Mengirim Data",
+                    message: "Terjadi kesalahan saat menyimpan data ke STATUS.html. Silakan coba lagi.",
+                    type: "danger"
+                });
+            } finally {
+                // Kembalikan state tombol ke normal
+                isSubmittingMaintenance = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = "1";
+                    submitBtn.style.cursor = "pointer";
+                    submitBtn.innerHTML = origBtnHtml;
+                }
+                if (cancelBtn) cancelBtn.disabled = false;
             }
-
-            const uNorm = normalizeCode(rec.noLambung);
-            underMaintenanceUnits[uNorm] = {
-                recordId: rec.id,
-                submittedAt: nowIso,
-                type: maintItem.type,
-                securityStatus: maintItem.securityStatus
-            };
-            realtimeRecords = realtimeRecords.map(r =>
-                normalizeCode(r.noLambung) === uNorm ? { ...r, underMaintenance: true } : r
-            );
-            await persistRealtimeStorage(true);
-            renderMonitoringUnit();
-
-            toggleModal("addMaintenanceModal", false);
-            showActivityPopup({
-                title: "Terkirim ke Waiting List",
-                message: `Unit ${rec.noLambung} (${rec.status}) dikirim ke sub menu "Pendaftaran & Waiting List" di STATUS.html dan status aksinya kini UNDER MAINTENANCE.`,
-                type: "success"
-            });
         }
 
         // =========================================================================
