@@ -1232,8 +1232,8 @@
         const REALTIME_RECORD_KEY = "ric_realtime_singleton";
         const REALTIME_CHANNEL_NAME = "ric_realtime_dms_cloud_sync_v1";
 
-        const CLOUD_POLL_MS = 15000;
-        const MAX_IDB_BACKUPS = 5;
+        const CLOUD_POLL_MS = 3000; // Poll tiap 3 detik agar mendekati realtime
+const MAX_IDB_BACKUPS = 5;
 
         let connectedMasterData = { units: [], pengawas: [] };
         let uploadLogs = [];
@@ -2511,11 +2511,26 @@
                     }
                 }
 
-                // 3. Broadcast real-time ke tab STATUS.html yang sedang terbuka
+                // 3. Broadcast real-time + paksa tab STATUS.html tarik data terbaru dari Cloud
+                const syncSignal = {
+                    type: "MAINTENANCE_UPDATED",
+                    module: "ric_maintenance",
+                    sheet: "MAINTENANCE_DMS",
+                    recordId: uniqueMaintId,
+                    cloudSynced,
+                    ts: Date.now()
+                };
                 try {
                     const ch = new BroadcastChannel("ric_maintenance_dms_cloud_sync_v1");
-                    ch.postMessage({ type: "MAINTENANCE_UPDATED", recordId: uniqueMaintId, ts: Date.now() });
+                    ch.postMessage(syncSignal);
                     ch.close();
+                } catch (_) {}
+
+                // Fallback lintas-tab jika BroadcastChannel terblokir di iframe/browser tertentu
+                try {
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage(syncSignal, "*");
+                    }
                 } catch (_) {}
 
                 // 4. Tandai unit di REAL.html sebagai UNDER MAINTENANCE
@@ -3021,7 +3036,9 @@
             realtimeQueue.push(queueOp);
             await persistRealtimeStorage(true);
 
-            return await syncRealtimeCloud(false);
+            // Kirim antrean dulu lalu tarik snapshot penuh agar semua klien mendapat state terbaru
+            await flushRealtimeQueue();
+            return await syncRealtimeCloud(true);
         }
 
         async function hydrateRealtimeFromIDBOnly() {
