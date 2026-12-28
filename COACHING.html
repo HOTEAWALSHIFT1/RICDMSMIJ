@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COACHING DMS | RIC PT MIJ</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome & SheetJS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --green-mid: #10b981;
+            --green-dark: #064e3b;
+            --grad-primary: linear-gradient(135deg, #22c55e 0%, #065f46 100%);
+            --grad-hover: linear-gradient(135deg, #16a34a 0%, #042f2e 100%);
+            --grad-soft: linear-gradient(135deg, rgba(34, 197, 94, 0.12) 0%, rgba(6, 95, 70, 0.12) 100%);
+            --bg-white: #ffffff;
+            --bg-surface: #f8fafc;
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-white);
+            color: var(--text-main);
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .page-title h2 {
+            font-size: 20px;
+            font-weight: 800;
+            background: var(--grad-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .page-title p {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .cloud-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            margin-left: 6px;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+        .cloud-status.warn { background: #fef3c7; color: #b45309; }
+        .cloud-status.err { background: #fee2e2; color: #b91c1c; }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-grad {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 12px;
+            background: var(--grad-primary);
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+            transition: all 0.2s ease;
+        }
+        .btn-grad:hover { background: var(--grad-hover); transform: translateY(-1px); }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            background: var(--bg-white);
+            color: var(--text-main);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-outline:hover { border-color: var(--green-mid); color: var(--green-dark); background: var(--grad-soft); }
+
+        /* SUB MENU TABS */
+        .sub-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 16px;
+        }
+
+        .sub-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sub-tab.active {
+            background: var(--grad-primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .tab-count {
+            background: rgba(15, 23, 42, 0.12);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .sub-tab.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .kpi-info span { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; display: block; margin-bottom: 4px; }
+        .kpi-info h3 { font-size: 22px; font-weight: 800; color: var(--green-dark); }
+        .kpi-icon {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: var(--grad-soft); color: #059669;
+            display: flex; align-items: center; justify-content: center; font-size: 17px;
+        }
+        .kpi-icon.red { background: #fef2f2; color: #dc2626; }
+        .kpi-icon.amber { background: #fffbeb; color: #d97706; }
+        .kpi-icon.blue { background: #eff6ff; color: #2563eb; }
+
+        .control-bar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 7px 12px;
+        }
+        .filter-input { border: none; outline: none; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+        .filter-select {
+            padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color);
+            background: var(--bg-white); font-size: 12.5px; font-weight: 600; color: var(--text-main); outline: none;
+        }
+
+        .table-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+        }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 980px; }
+        thead { background: var(--grad-primary); color: #ffffff; }
+        th { padding: 13px 15px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        td { padding: 13px 15px; font-size: 12.5px; font-weight: 600; color: var(--text-main); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        tbody tr:hover { background-color: #f0fdf4; }
+
+        .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 8px; font-size: 10.5px; font-weight: 700; }
+        .badge-red { background: #fee2e2; color: #b91c1c; }
+        .badge-amber { background: #fef3c7; color: #b45309; }
+        .badge-blue { background: #dbeafe; color: #1d4ed8; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-slate { background: #f1f5f9; color: #334155; }
+
+        .action-btn {
+            padding: 6px 10px; border-radius: 8px; border: none; font-size: 11px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s;
+        }
+        .action-btn.verify { background: var(--grad-primary); color: #fff; }
+        .action-btn.complete { background: #0f766e; color: #fff; }
+        .action-btn.reject { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .action-btn.reject:hover { background: #dc2626; color: #fff; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+        }
+        .modal-overlay.hidden { display: none; }
+        .modal-card {
+            background: var(--bg-white); border-radius: 22px; width: 100%; max-width: 620px;
+            padding: 24px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.18); border: 1px solid var(--border-color);
+            max-height: 92vh; overflow-y: auto;
+        }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color);
+        }
+        .modal-header h3 { font-size: 17px; font-weight: 800; color: var(--green-dark); }
+        .modal-close {
+            width: 34px; height: 34px; border-radius: 10px; border: none;
+            background: var(--bg-surface); color: var(--text-muted); cursor: pointer; font-size: 15px;
+        }
+
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+        .form-group.full { grid-column: span 2; }
+        .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px; }
+        .form-control {
+            width: 100%; padding: 10px 13px; border-radius: 11px; border: 1.5px solid var(--border-color);
+            font-size: 13px; font-weight: 600; color: var(--text-main); background: var(--bg-white); outline: none;
+        }
+        .form-control:focus { border-color: var(--green-mid); }
+
+        .toast {
+            position: fixed; right: 20px; bottom: 20px; z-index: 3000;
+            background: #064e3b; color: #fff; padding: 12px 18px; border-radius: 12px;
+            font-size: 12.5px; font-weight: 700; box-shadow: 0 12px 28px rgba(6, 78, 59, 0.28);
+            display: none; align-items: center; gap: 8px;
+        }
+        .toast.show { display: inline-flex; }
+        .toast.err { background: #991b1b; }
+
+        .hidden-panel { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="page-header">
+        <div class="page-title">
+            <h2>COACHING DMS PT MAJAU INTI JAYA</h2>
+            <p>
+                <span id="cloudBadge" class="cloud-status"><i class="fa-solid fa-cloud"></i> Syncing</span>
+            </p>
+        </div>
+        <div class="header-actions">
+            <button onclick="manualSync(true)" class="btn-outline">
+                <i class="fa-solid fa-rotate"></i> Sync Cloud
+            </button>
+            <button onclick="exportExcel()" class="btn-outline">
+                <i class="fa-solid fa-file-excel" style="color:#059669;"></i> Export Excel
+            </button>
+            <button onclick="openManualModal()" class="btn-grad">
+                <i class="fa-solid fa-plus"></i> Input Coaching Manual
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <span>Sub 1: Verifikasi Alert True</span>
+                <h3 id="kpiVerify" style="color:#dc2626;">0</h3>
+            </div>
+            <div class="kpi-icon red"><i class="fa-solid fa-shield-halved"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <span>Sub 2: Coaching Queue</span>
+                <h3 id="kpiQueue" style="color:#d97706;">0</h3>
+            </div>
+            <div class="kpi-icon amber"><i class="fa-solid fa-chalkboard-user"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <span>Sub 3: Selesai Coaching</span>
+                <h3 id="kpiDone" style="color:#059669;">0</h3>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <span>Priority High</span>
+                <h3 id="kpiHigh" style="color:#2563eb;">0</h3>
+            </div>
+            <div class="kpi-icon blue"><i class="fa-solid fa-bolt"></i></div>
+        </div>
+    </div>
+
+    <!-- SUB MENU NAVIGATION -->
+    <div class="sub-nav">
+        <button id="tabVerify" class="sub-tab active" onclick="switchSubMenu('verify')">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            Sub Menu 1 : Verifikasi Alert True
+            <span id="countVerify" class="tab-count">0</span>
+        </button>
+        <button id="tabQueue" class="sub-tab" onclick="switchSubMenu('queue')">
+            <i class="fa-solid fa-user-graduate"></i>
+            Sub Menu 2 : Coaching Queue
+            <span id="countQueue" class="tab-count">0</span>
+        </button>
+        <button id="tabHistory" class="sub-tab" onclick="switchSubMenu('history')">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            Sub Menu 3 : Riwayat Coaching
+            <span id="countHistory" class="tab-count">0</span>
+        </button>
+    </div>
+
+    <!-- FILTER -->
+    <div class="control-bar">
+        <div class="filter-group">
+            <i class="fa-solid fa-magnifying-glass" style="color:#64748b; font-size:12px;"></i>
+            <input type="text" id="searchInput" oninput="renderCurrentTab()" placeholder="Cari lambung / driver / coach..." class="filter-input" style="width:210px;">
+        </div>
+        <select id="filterSite" onchange="renderCurrentTab()" class="filter-select">
+            <option value="all">Semua Site</option>
+            <option value="BMO 1">BMO 1</option>
+            <option value="BMO 2">BMO 2</option>
+            <option value="BMO 3">BMO 3</option>
+            <option value="SMO">SMO</option>
+            <option value="LMO">LMO</option>
+            <option value="GMO">GMO</option>
+            <option value="HO">HO</option>
+        </select>
+        <select id="filterPriority" onchange="renderCurrentTab()" class="filter-select">
+            <option value="all">Semua Prioritas</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+        </select>
+        <button onclick="resetFilters()" class="btn-outline" style="padding:8px 12px;">
+            <i class="fa-solid fa-filter-circle-xmark"></i> Reset
+        </button>
+    </div>
+
+    <!-- SUB MENU 1: VERIFIKASI ALERT TRUE -->
+    <div id="panelVerify" class="table-card">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sumber</th>
+                        <th>Site | Lambung</th>
+                        <th>Tipe Alert</th>
+                        <th style="text-align:center;">Kejadian</th>
+                        <th>Driver / Coach</th>
+                        <th style="text-align:center;">Prioritas</th>
+                        <th style="text-align:center;">Status</th>
+                        <th style="text-align:right;">Aksi Verifikasi</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyVerify"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SUB MENU 2: COACHING QUEUE -->
+    <div id="panelQueue" class="table-card hidden-panel">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site | Lambung</th>
+                        <th>Tipe Alert</th>
+                        <th>Operator / Driver</th>
+                        <th>Coach / Pengawas</th>
+                        <th style="text-align:center;">Prioritas</th>
+                        <th style="text-align:center;">Status</th>
+                        <th style="text-align:right;">Aksi Coaching</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyQueue"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SUB MENU 3: RIWAYAT COACHING -->
+    <div id="panelHistory" class="table-card hidden-panel">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site | Lambung</th>
+                        <th>Tipe Alert</th>
+                        <th>Operator / Driver</th>
+                        <th>Coach</th>
+                        <th>Catatan / Hasil</th>
+                        <th style="text-align:center;">Selesai</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyHistory"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL VERIFIKASI / EDIT COACHING -->
+    <div id="verifyModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="verifyModalTitle">Verifikasi Alert True & Kirim ke Coaching</h3>
+                <button type="button" class="modal-close" onclick="closeModal('verifyModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitVerification(event)" class="form-grid">
+                <input type="hidden" id="vRecordId">
+                <input type="hidden" id="vSourceEventId">
+                <div class="form-group">
+                    <label>Site</label>
+                    <select id="vSite" class="form-control">
+                        <option>BMO 1</option><option>BMO 2</option><option>BMO 3</option>
+                        <option>SMO</option><option>LMO</option><option>GMO</option><option>HO</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>No. Lambung</label>
+                    <input type="text" id="vLambung" required class="form-control" style="text-transform:uppercase;">
+                </div>
+                <div class="form-group">
+                    <label>Tipe Alert</label>
+                    <input type="text" id="vAlertType" required class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Prioritas</label>
+                    <select id="vPriority" class="form-control">
+                        <option value="LOW">LOW</option>
+                        <option value="MEDIUM" selected>MEDIUM</option>
+                        <option value="HIGH">HIGH</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Nama Operator / Driver</label>
+                    <input type="text" id="vDriver" required placeholder="Masukkan nama driver..." class="form-control" style="text-transform:uppercase;">
+                </div>
+                <div class="form-group full">
+                    <label>Coach / Pengawas</label>
+                    <input type="text" id="vCoach" list="coachList" required placeholder="Pilih atau ketik nama coach..." class="form-control" style="text-transform:uppercase;">
+                    <datalist id="coachList"></datalist>
+                </div>
+                <div class="form-group full">
+                    <label>Link Eviden</label>
+                    <input type="url" id="vEviden" placeholder="https://..." class="form-control">
+                </div>
+                <div class="form-group full" style="display:flex; gap:10px; margin-top:4px;">
+                    <button type="submit" class="btn-grad" style="flex:1; justify-content:center;">
+                        <i class="fa-solid fa-check-double"></i> Validasi & Masuk Coaching Queue
+                    </button>
+                    <button type="button" onclick="closeModal('verifyModal')" class="btn-outline" style="flex:1; justify-content:center;">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL COMPLETE COACHING -->
+    <div id="completeModal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Selesaikan Sesi Coaching</h3>
+                <button type="button" class="modal-close" onclick="closeModal('completeModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitCompleteCoaching(event)" class="form-grid">
+                <input type="hidden" id="cRecordId">
+                <div class="form-group full">
+                    <label>Ringkasan / Catatan Coaching</label>
+                    <textarea id="cNotes" rows="4" required placeholder="Tuliskan poin pembinaan, komitmen driver, dan tindak lanjut..." class="form-control"></textarea>
+                </div>
+                <div class="form-group full" style="display:flex; gap:10px;">
+                    <button type="submit" class="btn-grad" style="flex:1; justify-content:center;">
+                        <i class="fa-solid fa-flag-checkered"></i> Simpan & Pindahkan ke Riwayat
+                    </button>
+                    <button type="button" onclick="closeModal('completeModal')" class="btn-outline" style="flex:1; justify-content:center;">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"><i class="fa-solid fa-circle-check"></i> <span id="toastText"></span></div>
+
+    <script>
+        // =====================================================================
+        // SKEMA ONLINE CLOUD SERAGAM 100% DENGAN MASTER.HTML & POST.HTML
+        // =====================================================================
+        const CLOUD_API_URL = "https://script.google.com/macros/s/AKfycbxUOutH_rJLDPgXsLqoItSukFr_jVHLmgFc3aTDcw9OnuvsqKNT85665cDo5tw2F7IUkA/exec";
+        const MODULE_POST = "ric_post_event";
+        const MODULE_COACHING = "ric_coaching_queue";
+        const MODULE_PENGAWAS = "ric_master_pengawas";
+
+        const POST_CACHE_KEY = "ric_post_event_cache_v1";
+        const COACHING_CACHE_KEY = "ric_coaching_queue_cache_v1";
+        const COACHING_QUEUE_KEY = "ric_coaching_queue_v1";
+        const PENGAWAS_CACHE_KEY = "ric_master_pengawas_cache_v1";
+        const CLOUD_POLL_MS = 15000;
+
+        let activeSubMenu = "verify";
+        let coachingRecords = [];
+        let coachingQueue = [];
+        let postRecords = [];
+        let isSyncing = false;
+        let pollTimer = null;
+
+        function readJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                const parsed = raw ? JSON.parse(raw) : fallback;
+                return parsed ?? fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function writeJson(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+        }
+
+        function escapeHtml(v) {
+            return String(v ?? "")
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function showToast(msg, isErr = false) {
+            const el = document.getElementById("toast");
+            const txt = document.getElementById("toastText");
+            txt.textContent = msg;
+            el.className = "toast show" + (isErr ? " err" : "");
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => { el.className = "toast"; }, 3200);
+        }
+
+        function setCloudBadge(state, label) {
+            const el = document.getElementById("cloudBadge");
+            if (!el) return;
+            el.className = "cloud-status " + (state || "");
+            el.innerHTML = `<i class="fa-solid fa-cloud"></i> ${label}`;
+        }
+
+        function normalizeCoaching(rec) {
+            const nowIso = new Date().toISOString();
+            const recordId = String(rec.record_id || rec.id || "");
+            const rawStatus = String(rec.statusCoaching || rec.status || "VERIFICATION_PENDING").toUpperCase();
+            return {
+                record_id: recordId,
+                id: recordId,
+                module: MODULE_COACHING,
+                sourceEventId: String(rec.sourceEventId || ""),
+                sourceOrigin: String(rec.sourceOrigin || (rec.sourceEventId ? "POST.HTML (AUTO)" : "MANUAL")),
+                site: String(rec.site || "BMO 1").trim().toUpperCase(),
+                noLambung: String(rec.noLambung || rec.lambung || "").trim().toUpperCase(),
+                vendor: String(rec.vendor || "Unknown"),
+                alertType: String(rec.alertType || rec.type || "Alert True").trim(),
+                dateEvent: String(rec.dateEvent || rec.date || "").slice(0, 10),
+                timeEvent: String(rec.timeEvent || "").slice(0, 5),
+                eviden: String(rec.eviden || "").trim(),
+                driverName: String(rec.driverName || "").trim().toUpperCase(),
+                coachName: String(rec.coachName || "").trim().toUpperCase(),
+                priority: ["HIGH", "MEDIUM", "LOW"].includes(String(rec.priority || "").toUpperCase())
+                    ? String(rec.priority).toUpperCase() : "MEDIUM",
+                statusCoaching: rawStatus,
+                notes: String(rec.notes || "").trim(),
+                submittedAt: String(rec.submittedAt || rec.timestamp || nowIso),
+                completedAt: String(rec.completedAt || ""),
+                submittedBy: String(rec.submittedBy || localStorage.getItem("dms_pv_user_name") || "-"),
+                timestamp: String(rec.timestamp || nowIso),
+                updated_at: String(rec.updated_at || nowIso),
+                deleted: Boolean(rec.deleted)
+            };
+        }
+
+        // =====================================================================
+        // AUTO-INGEST ALERT TRUE DARI POST.HTML -> SUB MENU 1
+        // =====================================================================
+        function autoIngestTrueAlertsFromPost(posts, existingCoachingMap) {
+            const added = [];
+            const nowIso = new Date().toISOString();
+
+            (Array.isArray(posts) ? posts : []).forEach((p) => {
+                if (!p || p.deleted) return;
+                const statusAlert = String(p.status || "").trim().toLowerCase();
+                if (statusAlert !== "true") return;
+
+                const eventId = String(p.record_id || p.id || "");
+                if (!eventId) return;
+
+                const alreadyExists = Array.from(existingCoachingMap.values()).some(
+                    (c) => String(c.sourceEventId || "") === eventId || String(c.record_id) === `COACH-AUTO-${eventId}`
+                );
+                if (alreadyExists) return;
+
+                const autoId = `COACH-AUTO-${eventId}`;
+                const item = normalizeCoaching({
+                    record_id: autoId,
+                    id: autoId,
+                    sourceEventId: eventId,
+                    sourceOrigin: "POST.HTML (AUTO)",
+                    site: p.site || "BMO 1",
+                    noLambung: p.noLambung || p.lambung || "",
+                    vendor: p.vendor || "Unknown",
+                    alertType: p.type || "Alert True",
+                    dateEvent: p.dateEvent || p.date || "",
+                    timeEvent: p.timeEvent || "",
+                    eviden: p.eviden || "",
+                    driverName: (p.coachingData && p.coachingData.driverName) || "",
+                    coachName: (p.coachingData && p.coachingData.coachName) || "",
+                    priority: (p.coachingData && p.coachingData.priority) || "MEDIUM",
+                    statusCoaching: "VERIFICATION_PENDING",
+                    submittedAt: p.timestamp || nowIso,
+                    submittedBy: p.createdBy || "POST.HTML",
+                    updated_at: p.updated_at || nowIso
+                });
+                existingCoachingMap.set(item.record_id, item);
+                added.push(item);
+            });
+
+            if (added.length > 0) {
+                added.forEach((item) => {
+                    coachingQueue.push({ type: "upsert", module: MODULE_COACHING, payload: item });
+                });
+                writeJson(COACHING_QUEUE_KEY, coachingQueue);
+            }
+            return added;
+        }
+
+        function rebuildCoachingState(cloudCoachingRaw, cloudPostRaw) {
+            const map = new Map();
+
+            (Array.isArray(cloudCoachingRaw) ? cloudCoachingRaw : []).forEach((raw) => {
+                const item = normalizeCoaching(raw);
+                if (!item.record_id || item.deleted) return;
+                map.set(item.record_id, item);
+            });
+
+            (Array.isArray(coachingQueue) ? coachingQueue : []).forEach((op) => {
+                if (!op || !op.payload) return;
+                const item = normalizeCoaching(op.payload);
+                if (!item.record_id) return;
+                if (op.type === "delete" || item.deleted) {
+                    map.delete(item.record_id);
+                } else {
+                    const prev = map.get(item.record_id);
+                    if (!prev || Date.parse(item.updated_at) >= Date.parse(prev.updated_at)) {
+                        map.set(item.record_id, item);
+                    }
+                }
+            });
+
+            postRecords = Array.isArray(cloudPostRaw) ? cloudPostRaw : [];
+            autoIngestTrueAlertsFromPost(postRecords, map);
+
+            coachingRecords = Array.from(map.values()).sort(
+                (a, b) => Date.parse(b.updated_at || b.timestamp || 0) - Date.parse(a.updated_at || a.timestamp || 0)
+            );
+        }
+
+        // =====================================================================
+        // CLOUD FETCH, FLUSH & POLLING
+        // =====================================================================
+        async function fetchModule(mod, force = false) {
+            if (!CLOUD_API_URL || !CLOUD_API_URL.startsWith("http")) return null;
+            const url = `${CLOUD_API_URL}?action=list&module=${encodeURIComponent(mod)}&includeDeleted=0&force=${force ? "1" : "0"}&_t=${Date.now()}`;
+            const res = await fetch(url, { method: "GET", cache: "no-store" });
+            const data = await res.json();
+            return (data && data.ok && Array.isArray(data.records)) ? data.records : null;
+        }
+
+        async function flushQueue() {
+            if (!coachingQueue.length) return;
+            const remaining = [];
+            for (const op of coachingQueue) {
+                try {
+                    const res = await fetch(CLOUD_API_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify(op)
+                    });
+                    const data = await res.json();
+                    if (!data || !data.ok) remaining.push(op);
+                } catch (_) {
+                    remaining.push(op);
+                }
+            }
+            coachingQueue = remaining;
+            writeJson(COACHING_QUEUE_KEY, coachingQueue);
+        }
+
+        async function enqueueCoaching(type, payload) {
+            const nowIso = new Date().toISOString();
+            const item = normalizeCoaching({ ...payload, module: MODULE_COACHING, updated_at: nowIso, deleted: type === "delete" });
+            coachingQueue.push({ type, module: MODULE_COACHING, payload: item });
+            writeJson(COACHING_QUEUE_KEY, coachingQueue);
+
+            const cachedCoaching = readJson(COACHING_CACHE_KEY, []);
+            const cachedPost = readJson(POST_CACHE_KEY, []);
+            rebuildCoachingState(cachedCoaching, cachedPost);
+            renderAll();
+            await syncFromCloud(false);
+        }
+
+        async function syncFromCloud(showToastMsg = false) {
+            if (!CLOUD_API_URL || isSyncing) return;
+            isSyncing = true;
+            setCloudBadge("", "Syncing");
+
+            try {
+                await flushQueue();
+                const [cloudCoaching, cloudPost, cloudPengawas] = await Promise.all([
+                    fetchModule(MODULE_COACHING, showToastMsg),
+                    fetchModule(MODULE_POST, showToastMsg),
+                    fetchModule(MODULE_PENGAWAS, showToastMsg)
+                ]);
+
+                if (cloudCoaching !== null) writeJson(COACHING_CACHE_KEY, cloudCoaching);
+                if (cloudPost !== null) writeJson(POST_CACHE_KEY, cloudPost);
+                if (cloudPengawas !== null) {
+                    writeJson(PENGAWAS_CACHE_KEY, cloudPengawas);
+                    populateCoachDatalist(cloudPengawas);
+                }
+
+                rebuildCoachingState(
+                    cloudCoaching !== null ? cloudCoaching : readJson(COACHING_CACHE_KEY, []),
+                    cloudPost !== null ? cloudPost : readJson(POST_CACHE_KEY, [])
+                );
+                renderAll();
+
+                if (coachingQueue.length > 0) setCloudBadge("warn", `Pending (${coachingQueue.length})`);
+                else if (cloudCoaching !== null || cloudPost !== null) setCloudBadge("", "Online");
+                else setCloudBadge("err", "Offline");
+
+                if (showToastMsg) showToast("Sinkronisasi Cloud Coaching selesai.");
+            } catch (err) {
+                console.error(err);
+                setCloudBadge("err", "Offline");
+                if (showToastMsg) showToast("Gagal sinkron Cloud.", true);
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        function populateCoachDatalist(pengawasRows) {
+            const dl = document.getElementById("coachList");
+            if (!dl || !Array.isArray(pengawasRows)) return;
+            const names = [...new Set(pengawasRows.map(p => String(p.nama || "").trim().toUpperCase()).filter(Boolean))];
+            dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join("");
+        }
+
+        async function manualSync(showMsg = true) {
+            await syncFromCloud(showMsg);
+        }
+
+        // =====================================================================
+        // SUB MENU, FILTER & RENDER
+        // =====================================================================
+        function switchSubMenu(tab) {
+            activeSubMenu = tab;
+            document.getElementById("tabVerify").classList.toggle("active", tab === "verify");
+            document.getElementById("tabQueue").classList.toggle("active", tab === "queue");
+            document.getElementById("tabHistory").classList.toggle("active", tab === "history");
+
+            document.getElementById("panelVerify").classList.toggle("hidden-panel", tab !== "verify");
+            document.getElementById("panelQueue").classList.toggle("hidden-panel", tab !== "queue");
+            document.getElementById("panelHistory").classList.toggle("hidden-panel", tab !== "history");
+            renderCurrentTab();
+        }
+
+        function resetFilters() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("filterSite").value = "all";
+            document.getElementById("filterPriority").value = "all";
+            renderCurrentTab();
+        }
+
+        function getFilteredByGroup(group) {
+            const q = document.getElementById("searchInput").value.trim().toLowerCase();
+            const site = document.getElementById("filterSite").value;
+            const prio = document.getElementById("filterPriority").value;
+
+            return coachingRecords.filter((item) => {
+                const st = item.statusCoaching;
+                const inVerify = ["VERIFICATION_PENDING", "OPEN"].includes(st);
+                const inQueue = ["VERIFIED", "SCHEDULED", "IN_PROGRESS", "COACHED"].includes(st);
+                const inHistory = ["COMPLETED", "CLOSED", "REJECTED_FALSE"].includes(st);
+
+                if (group === "verify" && !inVerify) return false;
+                if (group === "queue" && !inQueue) return false;
+                if (group === "history" && !inHistory) return false;
+
+                if (site !== "all" && item.site !== site) return false;
+                if (prio !== "all" && item.priority !== prio) return false;
+                if (q) {
+                    const hay = `${item.noLambung} ${item.alertType} ${item.driverName} ${item.coachName} ${item.site}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function priorityBadge(p) {
+            if (p === "HIGH") return `<span class="badge badge-red">HIGH</span>`;
+            if (p === "LOW") return `<span class="badge badge-slate">LOW</span>`;
+            return `<span class="badge badge-amber">MEDIUM</span>`;
+        }
+
+        function renderAll() {
+            const verifyList = getFilteredByGroup("verify");
+            const queueList = getFilteredByGroup("queue");
+            const historyList = getFilteredByGroup("history");
+
+            const allVerify = coachingRecords.filter(r => ["VERIFICATION_PENDING", "OPEN"].includes(r.statusCoaching));
+            const allQueue = coachingRecords.filter(r => ["VERIFIED", "SCHEDULED", "IN_PROGRESS", "COACHED"].includes(r.statusCoaching));
+            const allHistory = coachingRecords.filter(r => ["COMPLETED", "CLOSED", "REJECTED_FALSE"].includes(r.statusCoaching));
+            const allHigh = coachingRecords.filter(r => r.priority === "HIGH" && r.statusCoaching !== "COMPLETED").length;
+
+            document.getElementById("countVerify").textContent = allVerify.length;
+            document.getElementById("countQueue").textContent = allQueue.length;
+            document.getElementById("countHistory").textContent = allHistory.length;
+
+            document.getElementById("kpiVerify").textContent = allVerify.length;
+            document.getElementById("kpiQueue").textContent = allQueue.length;
+            document.getElementById("kpiDone").textContent = allHistory.filter(r => r.statusCoaching === "COMPLETED").length;
+            document.getElementById("kpiHigh").textContent = allHigh;
+
+            document.getElementById("tbodyVerify").innerHTML = verifyList.length ? verifyList.map(r => `
+                <tr>
+                    <td><span class="badge badge-red">${escapeHtml(r.sourceOrigin || "AUTO")}</span></td>
+                    <td><strong>${escapeHtml(r.site)}</strong> | ${escapeHtml(r.noLambung)}</td>
+                    <td>${escapeHtml(r.alertType)}</td>
+                    <td style="text-align:center;">${escapeHtml(r.dateEvent || "-")} ${escapeHtml(r.timeEvent || "")}</td>
+                    <td>${escapeHtml(r.driverName || "-")} / <span style="color:#64748b;">${escapeHtml(r.coachName || "-")}</span></td>
+                    <td style="text-align:center;">${priorityBadge(r.priority)}</td>
+                    <td style="text-align:center;"><span class="badge badge-amber">PERLU VERIFIKASI</span></td>
+                    <td style="text-align:right;">
+                        <button class="action-btn verify" onclick="openVerifyModal('${escapeHtml(r.record_id)}')"><i class="fa-solid fa-check"></i> Verifikasi</button>
+                        <button class="action-btn reject" onclick="rejectAlert('${escapeHtml(r.record_id)}')"><i class="fa-solid fa-xmark"></i> Tolak</button>
+                    </td>
+                </tr>
+            `).join("") : `<tr><td colspan="8" style="text-align:center; padding:36px; color:#64748b;">Belum ada Alert TRUE yang menunggu verifikasi.</td></tr>`;
+
+            document.getElementById("tbodyQueue").innerHTML = queueList.length ? queueList.map(r => `
+                <tr>
+                    <td><strong>${escapeHtml(r.site)}</strong> | ${escapeHtml(r.noLambung)}</td>
+                    <td>${escapeHtml(r.alertType)}</td>
+                    <td>${escapeHtml(r.driverName || "-")}</td>
+                    <td>${escapeHtml(r.coachName || "-")}</td>
+                    <td style="text-align:center;">${priorityBadge(r.priority)}</td>
+                    <td style="text-align:center;"><span class="badge badge-blue">${escapeHtml(r.statusCoaching)}</span></td>
+                    <td style="text-align:right;">
+                        <button class="action-btn verify" onclick="openVerifyModal('${escapeHtml(r.record_id)}')"><i class="fa-solid fa-pen"></i> Edit</button>
+                        <button class="action-btn complete" onclick="openCompleteModal('${escapeHtml(r.record_id)}')"><i class="fa-solid fa-flag-checkered"></i> Selesai</button>
+                    </td>
+                </tr>
+            `).join("") : `<tr><td colspan="7" style="text-align:center; padding:36px; color:#64748b;">Antrean Coaching Queue kosong.</td></tr>`;
+
+            document.getElementById("tbodyHistory").innerHTML = historyList.length ? historyList.map(r => `
+                <tr>
+                    <td><strong>${escapeHtml(r.site)}</strong> | ${escapeHtml(r.noLambung)}</td>
+                    <td>${escapeHtml(r.alertType)}</td>
+                    <td>${escapeHtml(r.driverName || "-")}</td>
+                    <td>${escapeHtml(r.coachName || "-")}</td>
+                    <td>${escapeHtml(r.notes || (r.statusCoaching === "REJECTED_FALSE" ? "Ditolak / False Alert" : "-"))}</td>
+                    <td style="text-align:center;"><span class="badge ${r.statusCoaching === "REJECTED_FALSE" ? "badge-red" : "badge-green"}">${escapeHtml(r.statusCoaching)}</span></td>
+                </tr>
+            `).join("") : `<tr><td colspan="6" style="text-align:center; padding:36px; color:#64748b;">Belum ada riwayat coaching.</td></tr>`;
+        }
+
+        function renderCurrentTab() {
+            renderAll();
+        }
+
+        // =====================================================================
+        // MODAL ACTIONS
+        // =====================================================================
+        function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+        function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+        function openManualModal() {
+            document.getElementById("verifyModalTitle").textContent = "Input Coaching Manual";
+            document.getElementById("vRecordId").value = "";
+            document.getElementById("vSourceEventId").value = "";
+            document.getElementById("vSite").value = "BMO 1";
+            document.getElementById("vLambung").value = "";
+            document.getElementById("vAlertType").value = "Fatigue";
+            document.getElementById("vPriority").value = "MEDIUM";
+            document.getElementById("vDriver").value = "";
+            document.getElementById("vCoach").value = "";
+            document.getElementById("vEviden").value = "";
+            openModal("verifyModal");
+        }
+
+        function openVerifyModal(recordId) {
+            const item = coachingRecords.find(r => r.record_id === recordId);
+            if (!item) return;
+            document.getElementById("verifyModalTitle").textContent = "Verifikasi Alert True & Kirim ke Coaching";
+            document.getElementById("vRecordId").value = item.record_id;
+            document.getElementById("vSourceEventId").value = item.sourceEventId || "";
+            document.getElementById("vSite").value = item.site || "BMO 1";
+            document.getElementById("vLambung").value = item.noLambung || "";
+            document.getElementById("vAlertType").value = item.alertType || "";
+            document.getElementById("vPriority").value = item.priority || "MEDIUM";
+            document.getElementById("vDriver").value = item.driverName || "";
+            document.getElementById("vCoach").value = item.coachName || "";
+            document.getElementById("vEviden").value = item.eviden || "";
+            openModal("verifyModal");
+        }
+
+        async function submitVerification(e) {
+            e.preventDefault();
+            const existingId = document.getElementById("vRecordId").value;
+            const prev = coachingRecords.find(r => r.record_id === existingId) || {};
+            const recordId = existingId || ("COACH-" + Date.now());
+
+            const updated = normalizeCoaching({
+                ...prev,
+                record_id: recordId,
+                id: recordId,
+                sourceEventId: document.getElementById("vSourceEventId").value,
+                site: document.getElementById("vSite").value,
+                noLambung: document.getElementById("vLambung").value.toUpperCase(),
+                alertType: document.getElementById("vAlertType").value,
+                priority: document.getElementById("vPriority").value,
+                driverName: document.getElementById("vDriver").value.toUpperCase(),
+                coachName: document.getElementById("vCoach").value.toUpperCase(),
+                eviden: document.getElementById("vEviden").value.trim(),
+                statusCoaching: "SCHEDULED"
+            });
+
+            closeModal("verifyModal");
+            await enqueueCoaching("upsert", updated);
+            switchSubMenu("queue");
+            showToast(`Unit ${updated.noLambung} terverifikasi & masuk Coaching Queue.`);
+        }
+
+        async function rejectAlert(recordId) {
+            const prev = coachingRecords.find(r => r.record_id === recordId);
+            if (!prev) return;
+            const updated = normalizeCoaching({ ...prev, statusCoaching: "REJECTED_FALSE", completedAt: new Date().toISOString() });
+            await enqueueCoaching("upsert", updated);
+            showToast(`Alert ${prev.noLambung} ditolak & dipindahkan ke Riwayat.`);
+        }
+
+        function openCompleteModal(recordId) {
+            document.getElementById("cRecordId").value = recordId;
+            document.getElementById("cNotes").value = "";
+            openModal("completeModal");
+        }
+
+        async function submitCompleteCoaching(e) {
+            e.preventDefault();
+            const id = document.getElementById("cRecordId").value;
+            const prev = coachingRecords.find(r => r.record_id === id);
+            if (!prev) return;
+
+            const updated = normalizeCoaching({
+                ...prev,
+                statusCoaching: "COMPLETED",
+                notes: document.getElementById("cNotes").value.trim(),
+                completedAt: new Date().toISOString()
+            });
+
+            closeModal("completeModal");
+            await enqueueCoaching("upsert", updated);
+            switchSubMenu("history");
+            showToast(`Coaching ${prev.noLambung} selesai & tersimpan di Riwayat.`);
+        }
+
+        function exportExcel() {
+            const rows = coachingRecords.map(r => ({
+                ID: r.record_id,
+                Sumber: r.sourceOrigin,
+                Site: r.site,
+                "No. Lambung": r.noLambung,
+                "Tipe Alert": r.alertType,
+                Driver: r.driverName,
+                Coach: r.coachName,
+                Prioritas: r.priority,
+                Status: r.statusCoaching,
+                Catatan: r.notes
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Coaching DMS");
+            XLSX.writeFile(wb, `Coaching_DMS_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        }
+
+        window.addEventListener("online", () => syncFromCloud(false));
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) syncFromCloud(false);
+        });
+
+        window.onload = async () => {
+            coachingQueue = readJson(COACHING_QUEUE_KEY, []);
+            if (!Array.isArray(coachingQueue)) coachingQueue = [];
+            populateCoachDatalist(readJson(PENGAWAS_CACHE_KEY, []));
+            rebuildCoachingState(readJson(COACHING_CACHE_KEY, []), readJson(POST_CACHE_KEY, []));
+            renderAll();
+
+            await syncFromCloud(false);
+            if (!pollTimer) {
+                pollTimer = setInterval(() => {
+                    if (!document.hidden) syncFromCloud(false);
+                }, CLOUD_POLL_MS);
+            }
+        };
+    </script>
+</body>
+</html>
