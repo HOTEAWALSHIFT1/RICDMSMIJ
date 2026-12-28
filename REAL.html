@@ -2476,38 +2476,49 @@ const MAX_IDB_BACKUPS = 5;
                     tx.onerror = () => resolve(false);
                 });
 
-                // 2. Kirim ke Cloud dengan AWAIT + verifikasi response ok
+                // 2. Kirim ke Cloud dengan AWAIT + redirect:follow + parse JSON aman
                 let cloudSynced = false;
+                let cloudErrorMsg = "";
                 if (isRealtimeCloudReady()) {
                     try {
                         const res = await fetch(CLOUD_API_URL, {
                             method: "POST",
+                            mode: "cors",
+                            redirect: "follow",
                             headers: { "Content-Type": "text/plain;charset=utf-8" },
                             body: JSON.stringify(queueOp),
                             keepalive: true
                         });
-                        const data = await res.json();
-                        if (data && data.ok) {
-                            cloudSynced = true;
-                            // Hapus dari antrean karena sudah sukses terkirim ke Cloud
-                            nextQueue = nextQueue.filter(op =>
-                                !(op && op.payload && String(op.payload.id) === uniqueMaintId)
-                            );
-                            await new Promise((resolve) => {
-                                const tx = db.transaction("maintenance_store", "readwrite");
-                                tx.objectStore("maintenance_store").put({
-                                    ...prevSnap,
-                                    records: nextRecords,
-                                    queue: nextQueue,
-                                    activeSubTab: "register",
-                                    updatedAt: Date.now()
-                                }, "ric_maintenance_singleton");
-                                tx.oncomplete = () => resolve(true);
-                                tx.onerror = () => resolve(false);
-                            });
+                        const rawText = await res.text();
+                        let data = null;
+                        try {
+                            data = JSON.parse(rawText);
+                        } catch (_) {
+                            throw new Error(`Respons bukan JSON (HTTP ${res.status}): ${rawText.slice(0, 120)}`);
                         }
+                        if (!res.ok || !data || !data.ok) {
+                            throw new Error((data && data.error) || `HTTP ${res.status}`);
+                        }
+
+                        cloudSynced = true;
+                        nextQueue = nextQueue.filter(op =>
+                            !(op && op.payload && String(op.payload.id) === uniqueMaintId)
+                        );
+                        await new Promise((resolve) => {
+                            const tx = db.transaction("maintenance_store", "readwrite");
+                            tx.objectStore("maintenance_store").put({
+                                ...prevSnap,
+                                records: nextRecords,
+                                queue: nextQueue,
+                                activeSubTab: "register",
+                                updatedAt: Date.now()
+                            }, "ric_maintenance_singleton");
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => resolve(false);
+                        });
                     } catch (err) {
-                        console.warn("Kirim ke Cloud tertunda, masuk antrean IndexedDB:", err);
+                        cloudErrorMsg = String(err && err.message ? err.message : err);
+                        console.warn("Kirim ke Cloud tertunda, masuk antrean IndexedDB:", cloudErrorMsg);
                     }
                 }
 
@@ -2580,10 +2591,11 @@ const MAX_IDB_BACKUPS = 5;
                     });
                 }
             } catch (err) {
-                console.error("Gagal mengirim ke STATUS.html:", err);
+                const detail = String(err && err.message ? err.message : err);
+                console.error("Gagal mengirim ke STATUS.html:", detail);
                 showActivityPopup({
                     title: "Gagal Mengirim Data",
-                    message: "Terjadi kesalahan saat menyimpan data ke STATUS.html. Silakan coba lagi.",
+                    message: `Terjadi kesalahan saat menyimpan data ke STATUS.html (${detail}).`,
                     type: "danger"
                 });
             } finally {
