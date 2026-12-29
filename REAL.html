@@ -2440,22 +2440,32 @@ const MAX_IDB_BACKUPS = 5;
                 };
 
                 // 1. Buka & simpan ke IndexedDB STATUS.html (RIC_MAINTENANCE_DMS_PERMANENT_DB)
-                const db = await new Promise((resolve, reject) => {
-                    const req = indexedDB.open("RIC_MAINTENANCE_DMS_PERMANENT_DB", 1);
+                const openMaintenanceDB = (version) => new Promise((resolve, reject) => {
+                    const req = typeof version === "number"
+                        ? indexedDB.open("RIC_MAINTENANCE_DMS_PERMANENT_DB", version)
+                        : indexedDB.open("RIC_MAINTENANCE_DMS_PERMANENT_DB");
                     req.onupgradeneeded = (ev) => {
-                        if (!ev.target.result.objectStoreNames.contains("maintenance_store")) {
-                            ev.target.result.createObjectStore("maintenance_store");
+                        const upgradedDb = ev.target.result;
+                        if (!upgradedDb.objectStoreNames.contains("maintenance_store")) {
+                            upgradedDb.createObjectStore("maintenance_store");
                         }
                     };
                     req.onsuccess = (ev) => resolve(ev.target.result);
                     req.onerror = (ev) => reject(ev.target.error);
                 });
 
-                const prevSnap = await new Promise((resolve) => {
+                let db = await openMaintenanceDB();
+                if (!db.objectStoreNames.contains("maintenance_store")) {
+                    const nextVersion = (db.version || 1) + 1;
+                    db.close();
+                    db = await openMaintenanceDB(nextVersion);
+                }
+
+                const prevSnap = await new Promise((resolve, reject) => {
                     const tx = db.transaction("maintenance_store", "readonly");
                     const r = tx.objectStore("maintenance_store").get("ric_maintenance_singleton");
                     r.onsuccess = () => resolve(r.result || {});
-                    r.onerror = () => resolve({});
+                    r.onerror = () => reject(r.error);
                 });
 
                 const prevRecords = Array.isArray(prevSnap.records) ? prevSnap.records : [];
