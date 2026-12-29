@@ -2960,6 +2960,50 @@ const MAX_IDB_BACKUPS = 5;
             };
         }
 
+        async function syncMaintenanceStatusFromCloud(forceFull = false) {
+            if (!isRealtimeCloudReady()) return;
+            try {
+                const url = `${CLOUD_API_URL}?action=list&module=${encodeURIComponent("ric_maintenance")}&sheet=${encodeURIComponent("MAINTENANCE_DMS")}&includeDeleted=0&force=${forceFull ? "1" : "0"}&_t=${Date.now()}`;
+                const res = await fetch(url, { method: "GET" });
+                const data = await res.json();
+                if (!data || !data.ok || !Array.isArray(data.records)) return;
+
+                const cloudMaintMap = {};
+                data.records.forEach((raw) => {
+                    if (!raw || raw.deleted) return;
+                    const rec = (raw.payload && typeof raw.payload === "object") ? raw.payload : raw;
+                    if (rec.deleted) return;
+
+                    const stage = String(rec.stage || rec.status || "").toUpperCase();
+                    const isClosed = ["DONE", "COMPLETED", "CLOSED", "RESOLVED", "FINISHED"].includes(stage);
+                    const lambung = rec.noLambung || rec.lambung || rec.No_lambung || "";
+                    const uNorm = normalizeCode(lambung);
+                    if (!uNorm) return;
+
+                    if (isClosed) {
+                        delete cloudMaintMap[uNorm];
+                    } else {
+                        cloudMaintMap[uNorm] = {
+                            maintId: rec.id || rec.record_id || "",
+                            submittedAt: rec.updated_at || rec.createdAt || new Date().toISOString(),
+                            type: rec.type || "IMMEDIATE",
+                            securityStatus: rec.securityStatus || "UNSAFE",
+                            stage: stage || "WAITING",
+                            cloudSynced: true
+                        };
+                    }
+                });
+
+                underMaintenanceUnits = cloudMaintMap;
+                realtimeRecords = realtimeRecords.map((r) => ({
+                    ...r,
+                    underMaintenance: Boolean(underMaintenanceUnits[normalizeCode(r.noLambung)])
+                }));
+            } catch (err) {
+                console.warn("Pull status maintenance dari Cloud gagal:", err);
+            }
+        }
+
         async function syncRealtimeCloud(forceFull = false) {
             if (!isRealtimeCloudReady() || isSyncingRealtimeCloud) return false;
             isSyncingRealtimeCloud = true;
@@ -2968,7 +3012,10 @@ const MAX_IDB_BACKUPS = 5;
             try {
                 realtimeQueue = await flushRealtimeQueue();
 
-                const cloudRecordsRaw = await fetchRealtimeFromCloud(forceFull);
+                const [cloudRecordsRaw] = await Promise.all([
+                    fetchRealtimeFromCloud(forceFull),
+                    syncMaintenanceStatusFromCloud(forceFull)
+                ]);
                 if (cloudRecordsRaw !== null) {
                     const cloudLogs = [];
                     const cloudRecords = [];
