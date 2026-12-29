@@ -1073,35 +1073,39 @@
 
         function mergeModuleRecords(cloudRecords, queueRecords, normalizer) {
             const map = new Map();
-            // 1. Masukkan semua data dari Cloud (termasuk tombstone deleted=true agar timestamp terbaru menang)
+            const deletedIds = new Set();
+
+            // 1. Catat semua ID yang pernah ditandai deleted dari Cloud maupun antrean
             (Array.isArray(cloudRecords) ? cloudRecords : []).forEach((raw) => {
                 const item = normalizer(raw);
                 if (!item.record_id) return;
-                const existing = map.get(item.record_id);
-                const itemTs = Date.parse(item.updated_at || item.timestamp || 0) || 0;
-                const existingTs = existing ? (Date.parse(existing.updated_at || existing.timestamp || 0) || 0) : -1;
-                if (!existing || itemTs >= existingTs) {
+                const isDel = raw.deleted === true || String(raw.deleted).toLowerCase() === "true";
+                if (isDel) {
+                    deletedIds.add(item.record_id);
+                    map.delete(item.record_id);
+                    return;
+                }
+                if (!deletedIds.has(item.record_id)) {
                     map.set(item.record_id, item);
                 }
             });
-            // 2. Terapkan antrean lokal yang belum terkirim ke Cloud
+
+            // 2. Terapkan antrean lokal yang BENAR-BENAR belum terkirim ke Cloud
             (Array.isArray(queueRecords) ? queueRecords : []).forEach((op) => {
                 if (!op || !op.payload) return;
-                const item = normalizer({
-                    ...op.payload,
-                    deleted: op.type === "delete" ? true : Boolean(op.payload.deleted)
-                });
+                const item = normalizer(op.payload);
                 if (!item.record_id) return;
-                const existing = map.get(item.record_id);
-                const itemTs = Date.parse(item.updated_at || item.timestamp || 0) || 0;
-                const existingTs = existing ? (Date.parse(existing.updated_at || existing.timestamp || 0) || 0) : -1;
-                if (!existing || itemTs >= existingTs) {
+                if (op.type === "delete" || op.payload.deleted === true || String(op.payload.deleted).toLowerCase() === "true") {
+                    deletedIds.add(item.record_id);
+                    map.delete(item.record_id);
+                } else if (!deletedIds.has(item.record_id)) {
                     map.set(item.record_id, item);
                 }
             });
-            // 3. Kembalikan hanya data yang TIDAK berstatus deleted
+
+            // 3. Pastikan tidak ada 1 pun record di deletedIds yang lolos ke tampilan
             return Array.from(map.values())
-                .filter((item) => !item.deleted)
+                .filter((item) => !item.deleted && !deletedIds.has(item.record_id))
                 .sort(
                     (a, b) => (Date.parse(b.updated_at || b.timestamp || 0) || 0) - (Date.parse(a.updated_at || a.timestamp || 0) || 0)
                 );
@@ -1274,11 +1278,17 @@
                 updated_at: nowIso,
                 deleted: type === "delete"
             });
+
+            // Hapus operasi lama untuk record_id yang sama agar tidak bentrok
+            postQueue = postQueue.filter(op => !op || !op.payload || String(op.payload.record_id || op.payload.id) !== payload.record_id);
             postQueue.push({ type, module: MODULE_POST, payload });
             writeJsonStorage(POST_QUEUE_KEY, postQueue);
 
             postEvents = mergeModuleRecords(readJsonStorage(POST_CACHE_KEY, []), postQueue, normalizePostRecord);
             renderAll();
+
+            // Paksa kirim ke Cloud lalu sinkron ulang agar semua perangkat langsung sama
+            postQueue = await flushQueueToCloud(postQueue, POST_QUEUE_KEY);
             await syncFromCloud(false);
         }
 
@@ -1319,14 +1329,16 @@
 
                 const cloudPostRaw = await fetchModuleFromCloud(MODULE_POST, true);
                 if (cloudPostRaw !== null) {
-                    // Timpa cache lokal dengan data terbaru dari Cloud (termasuk status deleted=true)
-                    writeJsonStorage(POST_CACHE_KEY, cloudPostRaw);
                     cloudOk = true;
+                    // Jika antrean sudah kosong (semua terkirim), MURNI gunakan data Cloud tanpa sisa lokal
+                    writeJsonStorage(POST_CACHE_KEY, cloudPostRaw);
+                    postEvents = mergeModuleRecords(cloudPostRaw, postQueue.length ? postQueue : [], normalizePostRecord);
+                    renderAll();
+                } else {
+                    const cachedPost = readJsonStorage(POST_CACHE_KEY, []);
+                    postEvents = mergeModuleRecords(cachedPost, postQueue, normalizePostRecord);
+                    renderAll();
                 }
-
-                const cachedPost = cloudPostRaw !== null ? cloudPostRaw : readJsonStorage(POST_CACHE_KEY, []);
-                postEvents = mergeModuleRecords(cachedPost, postQueue, normalizePostRecord);
-                renderAll();
 
                 if (postQueue.length > 0) {
                     setCloudBadge("warn", `Pending (${postQueue.length})`);
@@ -1530,20 +1542,26 @@
                     postEvents.forEach(item => { if (item && item.record_id) allIds.add(item.record_id); });
                     cloudRaw.forEach(item => { if (item && (item.record_id || item.id)) allIds.add(String(item.record_id || item.id)); });
 
-                    allIds.forEach(id => {
-                        postQueue.push({
-                            type: "delete",
-                            module: MODULE_POST,
-                            payload: normalizePostRecord({ id, record_id: id, deleted: true, updated_at: nowIso })
-                        });
-                    });
-
-                    writeJsonStorage(POST_QUEUE_KEY, postQueue);
+                    // Kosongkan antrean lokal & kirim reset_module ke Cloud agar semua perangkat ikut kosong
+                    postQueue = [];
+                    writeJsonStorage(POST_QUEUE_KEY, []);
+                    writeJsonStorage(POST_CACHE_KEY, []);
                     postEvents = [];
                     renderAll();
 
-                    // Paksa flush antrean hapus ke Cloud & tarik ulang status terbaru
-                    postQueue = await flushQueueToCloud(postQueue, POST_QUEUE_KEY);
+                    try {
+                        await fetch(CLOUD_API_URL, {
+                            method: "POST",
+                            redirect: "follow",
+                            headers: { "Content-Type": "text/plain;charset=utf-8" },
+                            body: JSON.stringify({
+                                type: "reset_module",
+                                module: MODULE_POST,
+                                updated_at: nowIso
+                            })
+                        });
+                    } catch (_) {}
+
                     await syncFromCloud(false);
                     showActivityPopup("Data Direset", "Seluruh data alert DMS telah dibersihkan dan disinkronkan ke Cloud.");
                 },
